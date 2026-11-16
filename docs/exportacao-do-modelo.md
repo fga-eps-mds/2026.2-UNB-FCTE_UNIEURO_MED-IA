@@ -351,7 +351,10 @@ Para medir esse caso, o script do passo 8 de [Como reproduzir](#como-reproduzir)
 de cada imagem de teste e o redesenha como o aplicativo grava: num quadro de 920 × 560, com traço de 4 pt
 na cor `#0F172A`, em posição variável e ocupando 40 %, 60 % ou 80 % da altura do quadro. Depois aplica
 cada preparo e roda o modelo de cada uma das 5 sementes nos 138 pacientes de teste dela. Os dois preparos
-pelo contorno não dependem do tamanho do quadro, porque recortam o desenho antes de reduzir.
+pelo contorno recortam o desenho antes de reduzir, mas só o traçado vetorial redesenha o traço com a
+espessura do conjunto. No contorno da PNG, o traço de 4 pt é reduzido junto com o desenho e chega ao modelo
+com cerca de 4 px quando o desenho ocupa 40 % da altura, 2,6 px com 60 % e 2 px com 80 % (conta feita pela
+altura do recorte).
 
 ![Um paciente em cada preparo: imagem do conjunto, quadro do aplicativo, quadro esticado, recorte central, contorno da PNG e traçado vetorial](assets/preparo-imagem-do-app.jpeg)
 
@@ -376,11 +379,22 @@ A Tabela 9 leva a três conclusões:
 
 - O quadro esticado e o recorte central dependem do tamanho e da posição do desenho, que o paciente
   decide. Com um desenho pequeno, o recorte central cai para 0,320 de acurácia.
-- Recortar pelo contorno, como o conjunto foi preparado, deixa o escore estável em qualquer tamanho. O
-  traçado vetorial é o mais estável: chega à acurácia da imagem do conjunto, com AUC um pouco menor
-  (0,751 contra 0,765).
-- Mesmo assim, cerca de 10 % dos pacientes trocam de classe só porque o traço foi redesenhado. Como na Tabela 8,
-  o modelo é sensível a detalhes do traço.
+- Recortar pelo contorno, como o conjunto foi preparado, mantém de 83 % a 90 % dos pacientes na mesma
+  classe em todos os tamanhos. No contorno da PNG, a mesma classe é maior com 60 % (88 %), o tamanho em que
+  o traço chega mais perto dos 2,3 a 2,5 px do conjunto, o que sugere que a espessura do traço pesa no
+  escore.
+- O traçado vetorial chega à acurácia da imagem do conjunto, com AUC um pouco menor (0,751 contra 0,765),
+  e quase não muda entre os tamanhos. Essa estabilidade vem da construção da simulação: a caixa dos pontos
+  desfaz a escala e a posição que a simulação aplicou, então os três tamanhos chegam ao modelo quase
+  iguais. A Tabela 9 não mede a robustez desse preparo a um desenho de verdade, em que o paciente muda a
+  forma, e não só o tamanho.
+- Mesmo assim, cerca de 10 % dos pacientes trocam de classe só porque o traço foi redesenhado. Esse número
+  mede o efeito de extrair o traçado e redesenhá-lo e, como na Tabela 8, mostra que o modelo é sensível a
+  detalhes do traço.
+
+A acurácia com corte em 0,5 varia bastante entre sementes. Na conferência de 07/11/2026, com a semente 1 e
+o desenho em 60 % da altura, o traçado vetorial ficou em 0,732, contra 0,775 da imagem do conjunto. Por
+isso a recomendação se apoia mais no AUC e na mesma classe do que na acurácia.
 
 ### Preparo recomendado para o aplicativo
 
@@ -397,6 +411,14 @@ entrada do modelo deve sair dos pontos do traçado, e não da PNG que o médico 
 
 Um traço quase reto deixa um dos lados da caixa perto de zero. Nesse caso, o aplicativo precisa limitar a
 ampliação desse eixo, porque o conjunto não tem esse caso e o comportamento do modelo nele não foi medido.
+
+Um desenho sem traço não tem caixa. O conjunto tem uma imagem de trilhas toda em branco, e para ela a
+entrada é a imagem de 256 × 256 toda branca. No aplicativo, o "Confirmar" só habilita depois do primeiro
+traço, então esse caso não deveria chegar ao modelo, mas o preparo não pode quebrar com ele.
+
+Para conferir a implementação, a #12 precisa de um teste que compare, para os mesmos pontos, a imagem gerada
+pelo aplicativo com a da função `tracado_vetorial` de `treino/scripts/simular_preparo_do_app.py`, porque só
+redesenhar o traço já troca a classe de cerca de 10 % dos pacientes.
 
 ## Carregamento no aplicativo
 
@@ -467,8 +489,9 @@ resolvido pela exportação.
    está registrada.
 8. **Imagem do aplicativo.** A Tabela 9 indica o preparo pelo contorno do desenho, descrito em
    [Preparo recomendado para o aplicativo](#preparo-recomendado-para-o-aplicativo). Faltam rodar o modelo
-   com desenhos feitos à mão no tablet e decidir se vale treinar com imagens redesenhadas no estilo do
-   aplicativo, já que cerca de 10 % dos pacientes ainda trocam de classe na simulação.
+   com desenhos feitos à mão no tablet, o único jeito de medir a robustez do preparo, e decidir se vale
+   treinar com imagens redesenhadas no estilo do aplicativo, já que cerca de 10 % dos pacientes ainda
+   trocam de classe na simulação.
 
 ## Situação da issue
 
@@ -490,3 +513,4 @@ resolvido pela exportação.
 | 1.4 | Correção do último *pooling* da VGG16, conferência com o código de treino e efeito do preparo da imagem do aplicativo | [Artur Mendonça Arruda](https://github.com/ArtyMend07) | 30/10/2026 | A definir | A definir |
 | 1.5 | Comparação sem o último *pooling* no script de conferência, para reproduzir a Tabela 7 | [Artur Mendonça Arruda](https://github.com/ArtyMend07) | 01/11/2026 | A definir | A definir |
 | 1.6 | Normalização do conjunto de dados, simulação do desenho do aplicativo nas 5 sementes e preparo recomendado pelo contorno do desenho (IA #21) | [Thales Germano Vargas Lima](https://github.com/thalesgvl) | 06/11/2026 | A definir | A definir |
+| 1.7 | Ajustes da revisão do preparo: espessura do traço no contorno da PNG, estabilidade do traçado vetorial pela construção da simulação, variação entre sementes e desenho sem traço (IA #21) | [Thales Germano Vargas Lima](https://github.com/thalesgvl) | 16/11/2026 | A definir | A definir |
