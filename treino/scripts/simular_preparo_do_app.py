@@ -131,6 +131,10 @@ def tracado_vetorial(segmentos_no_quadro: np.ndarray) -> np.ndarray:
 
 
 def preparar(original: np.ndarray, segmentos: np.ndarray, chave: str, fracao: float) -> dict[str, np.ndarray]:
+    if len(segmentos) == 0:
+        # Desenho sem traço, como uma imagem de trilhas do conjunto: não há caixa para recortar nem esticar.
+        branco = np.full((LADO, LADO, 3), 255, np.uint8)
+        return dict(zip(PREPAROS, (original, branco, branco, branco, branco)))
     no_app = no_quadro(segmentos, chave, fracao)
     quadro = desenhar(no_app, (QUADRO_LARGURA, QUADRO_ALTURA), ESPESSURA_APP, COR_APP)
     return dict(zip(PREPAROS, (original, esticar_quadro(quadro), recorte_central(quadro),
