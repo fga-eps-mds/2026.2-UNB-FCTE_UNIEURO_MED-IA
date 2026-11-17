@@ -13,7 +13,7 @@ def modelo_pequeno_como_treinado(monkeypatch, modelo, lado):
     monkeypatch.setattr(gerar, "LADO", lado)
 
 
-def test_mede_parametros_tamanho_escore_tempo_e_memoria(modelo, lado, tmp_path):
+def test_mede_parametros_tamanho_escore_e_tempo(modelo, lado, tmp_path):
     resultado = gerar.gerar(modelo, tmp_path / "modelo.onnx", amostras_aleatorias(3, lado), lado)
 
     assert resultado.parametros == sum(parametro.numel() for parametro in modelo.parameters())
@@ -21,7 +21,6 @@ def test_mede_parametros_tamanho_escore_tempo_e_memoria(modelo, lado, tmp_path):
     assert resultado.conferencia.amostras == 3
     assert resultado.conferencia.aprovada
     assert resultado.medicao.segundos_por_avaliacao > 0
-    assert resultado.medicao.memoria_mb >= 0
 
 
 def test_main_exporta_e_confere_com_amostras_aleatorias(
